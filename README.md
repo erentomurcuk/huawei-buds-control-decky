@@ -147,6 +147,20 @@ tests run as-is and the `async def` ones need `pytest-asyncio`.
 └── scripts/package.sh   Build + pack the installable zip
 ```
 
+## Generative AI disclosure
+
+This plugin contains no AI or machine-learning components: at runtime it
+speaks a fixed binary Bluetooth protocol and nothing else.
+
+Much of the code in this repository (the Python port of the protocol, the
+frontend panel, the test suite and the documentation) was written with the
+assistance of a generative AI coding agent (Mistral Vibe) under the
+maintainer's direction and review. The protocol knowledge itself is not
+model-generated: it is a port of OpenFreebuds and Huawei Audio Control for
+Mac, both human-written, and the test suite is driven by frames captured
+from real devices. The maintainer has reviewed the result and takes
+responsibility for it as the author under GPL-3.0.
+
 ## License
 
 **This project is free software, licensed under the GNU General Public
