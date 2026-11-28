@@ -19,10 +19,10 @@ export function GesturesSection({ state }: { state: BudsState }) {
         label: GESTURE_LABELS[action],
         data: action,
       }));
-      // Until the first read lands, show "—" rather than pretending the
+      // Until the first read lands, show "Unknown" rather than pretending the
       // first option is active.
       if (current === null) {
-        options.unshift({ label: "—", data: "" });
+        options.unshift({ label: "Unknown", data: "" });
       } else if (!side.options.includes(current)) {
         // A code the profile does not know stays visible rather than
         // silently showing as "do nothing".

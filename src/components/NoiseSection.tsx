@@ -62,7 +62,7 @@ export function NoiseSection({ state }: { state: BudsState }) {
             menuLabel="Cancelling level"
             rgOptions={[
               ...(state.noise.cancelling_level === null
-                ? [{ label: "—", data: "" }]
+                ? [{ label: "Unknown", data: "" }]
                 : []),
               ...anc.levels.map((level) => ({
                 label: LEVEL_LABELS[level],
@@ -80,7 +80,7 @@ export function NoiseSection({ state }: { state: BudsState }) {
             menuLabel="Awareness mode"
             rgOptions={[
               ...(state.noise.awareness_mode === null
-                ? [{ label: "—", data: "" }]
+                ? [{ label: "Unknown", data: "" }]
                 : []),
               { label: AWARENESS_LABELS.voice_boost, data: "voice_boost" },
               { label: AWARENESS_LABELS.standard, data: "standard" },

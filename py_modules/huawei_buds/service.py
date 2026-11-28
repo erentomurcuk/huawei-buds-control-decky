@@ -1007,7 +1007,7 @@ class BudsService:
 
     def _reset_readings(self):
         """Clears everything the earbuds report; identity fields stay so the
-        panel keeps its header while reconnecting. Used on disconnects —
+        panel keeps its header while reconnecting. Used on disconnects:
         showing a stale battery for earbuds that just left would be a lie."""
         profile = self.profile
         snapshot = self.snapshot

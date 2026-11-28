@@ -60,7 +60,7 @@ class ControlPacket:
 
     # Field accessors. They return None for absent or empty values so callers
     # can distinguish "the device did not answer this key" from "it answered
-    # zero" — the read-back matchers depend on that distinction.
+    # zero"; the read-back matchers depend on that distinction.
 
     def raw(self, key: int) -> bytes | None:
         value = self.fields.get(key)

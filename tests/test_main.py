@@ -2,7 +2,7 @@
 """Tests for main.py's decky integration layer.
 
 main.py is imported against a stub ``decky`` module shaped exactly like the
-surface the real loader provides (constants, ``logger``, ``emit`` — the same
+surface the real loader provides (constants, ``logger``, ``emit``, the same
 list the decky-plugin-template's decky.pyi documents). If main.py ever grows
 a dependency on something the loader does not actually provide, these tests
 are where it shows up first.

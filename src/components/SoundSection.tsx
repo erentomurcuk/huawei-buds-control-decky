@@ -20,7 +20,7 @@ export function SoundSection({ state }: { state: BudsState }) {
           <Dropdown
             menuLabel="Equalizer preset"
             rgOptions={[
-              ...(state.eq.active_id === null ? [{ label: "—", data: 0 }] : []),
+              ...(state.eq.active_id === null ? [{ label: "Unknown", data: 0 }] : []),
               ...state.eq.presets.map((preset) => ({
                 label: preset.custom ? `${preset.label} (custom)` : preset.label,
                 data: preset.id,
@@ -57,7 +57,7 @@ export function SoundSection({ state }: { state: BudsState }) {
             menuLabel="Sound preference"
             rgOptions={[
               ...(state.toggles.sound_preference === null
-                ? [{ label: "—", data: "" }]
+                ? [{ label: "Unknown", data: "" }]
                 : []),
               { label: SOUND_PREF_LABELS.stability, data: "stability" },
               { label: SOUND_PREF_LABELS.quality, data: "quality" },

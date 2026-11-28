@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Huawei Buds Control for Decky — backend package.
+"""Huawei Buds Control for Decky: backend package.
 
 Protocol data and algorithms derived from OpenFreebuds (GPL-3.0),
 https://github.com/melianmiko/OpenFreebuds

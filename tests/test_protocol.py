@@ -37,14 +37,14 @@ def test_crc_matches_every_captured_frame():
 
 def test_encode_read_requests_byte_exact():
     # Each read below must be byte-identical to what OpenFreebuds sent to a
-    # real device — this pins the request key lists, not just the framing.
+    # real device; this pins the request key lists, not just the framing.
     assert ControlPacket.read(Cmd.BATTERY, Cmd.BATTERY_KEYS).encoded == frame(BATTERY_RQ)
     assert ControlPacket.read(Cmd.SWIPE_READ, [1, 2]).encoded == frame(SWIPE_RQ)
     assert ControlPacket.read(Cmd.DOUBLE_TAP_READ, [1, 2]).encoded == frame(DOUBLE_TAP_RQ)
     assert ControlPacket.read(Cmd.HOLD_READ, [1, 2]).encoded == frame(HOLD_RQ)
     assert ControlPacket.read(Cmd.CYCLE_READ, [1, 2]).encoded == frame(CYCLE_RQ)
     assert ControlPacket.read(Cmd.AUTO_PAUSE_READ, [1]).encoded == frame(AUTO_PAUSE_RQ)
-    # Low latency reads key 2 and writes key 1 — mixing them up is the classic
+    # Low latency reads key 2 and writes key 1; mixing them up is the classic
     # bug here, and the capture pins both.
     assert ControlPacket.read(Cmd.LATENCY, [2]).encoded == frame(LATENCY_RQ)
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Display labels. Mirrors GESTURE_TITLES / *_TITLES in
-// py_modules/huawei_buds/profiles.py — keep the two in sync.
+// py_modules/huawei_buds/profiles.py; keep the two in sync.
 
 import type {
   AwarenessMode, CancellingLevel, GestureAction, NoiseMode, SoundPreference,
@@ -56,6 +56,6 @@ export const SOUND_PREF_LABELS: Record<SoundPreference, string> = {
 };
 
 export function batteryText(level: number | null, charging: boolean): string {
-  if (level === null) return "—";
+  if (level === null) return "--";
   return charging ? `${level}% (charging)` : `${level}%`;
 }

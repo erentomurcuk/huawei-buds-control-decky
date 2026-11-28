@@ -35,7 +35,7 @@ function BatteryField({ state }: { state: BudsState }) {
 
 function WearField({ state }: { state: BudsState }) {
   const { left, right } = state.in_ear;
-  let text = "—";
+  let text = "Unknown";
   if (left !== null && right !== null) {
     text = left && right ? "Both" : left ? "Left" : right ? "Right" : "Not worn";
   }

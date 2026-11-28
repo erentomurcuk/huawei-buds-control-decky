@@ -107,7 +107,7 @@ def test_model_specific_tables():
     assert P.code_for(se4, P.GESTURE_ASSISTANT, P.CONTROL_LONG_TAP) == 0
     assert P.code_for(se4, P.GESTURE_VOLUME_UP, P.CONTROL_LONG_TAP) == 18
     assert P.code_for(se4, P.GESTURE_VOLUME_DOWN, P.CONTROL_LONG_TAP) == 19
-    # 6i-style split hold offers only off/switch — no volume codes.
+    # 6i-style split hold offers only off/switch; no volume codes.
     assert P.code_for(P.FREEBUDS_6I, P.GESTURE_VOLUME_UP, P.CONTROL_LONG_TAP) is None
     # FreeLace Pro picks cycles directly on hold: 3/5/6/9.
     lace = P.FREELACE_PRO

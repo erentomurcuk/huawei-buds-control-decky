@@ -1,13 +1,13 @@
 # Huawei Buds Control
 
 A [Decky](https://github.com/SteamDeckHomebrew/decky-loader) plugin that lets
-you control HUAWEI/HONOR earbuds — **FreeBuds, FreeClip, FreeLace** — from the
+you control HUAWEI/HONOR earbuds (**FreeBuds, FreeClip, FreeLace**) from the
 Steam Deck's Quick Access menu, without the phone app.
 
 | | |
 |---|---|
 | Battery levels | Left / right / case, with charging state |
-| Noise control | Off / Cancelling / Awareness quick switch, comfort–ultra levels, voice boost |
+| Noise control | Off / Cancelling / Awareness quick switch, comfort/ultra levels, voice boost |
 | Equalizer | Built-in presets, plus the custom presets stored on the earbuds |
 | Gestures | Double/triple tap, press & hold, in-call actions, swipe, noise-control cycles |
 | Toggles | Low latency, auto-pause (wear detection), sound quality vs connection stability |
@@ -50,7 +50,7 @@ npm run build                 # produces dist/index.js
 Copy the plugin folder to `~/homebrew/plugins/` on the Deck (needs sudo;
 Decky owns that folder) and restart the loader, or zip it as above.
 
-The backend is pure Python standard library — no `requirements.txt`, no Docker
+The backend is pure Python standard library: no `requirements.txt`, no Docker
 backend build. The `_root` flag (declared in `plugin.json`) runs the backend
 as root, which raw Bluetooth sockets and `bluetoothctl` can rely on.
 
@@ -68,7 +68,7 @@ and audited against the loader's actual API surface:
   warning-free.
 - **Backend**: the loader's injected `decky` module provides constants
   (`DECKY_PLUGIN_DIR`, `DECKY_PLUGIN_SETTINGS_DIR`, …), `logger`, `emit` and
-  the migration helpers — **not** a settings API. Plugin settings are
+  the migration helpers, but **not** a settings API. Plugin settings are
   therefore the plugin's own atomic JSON file in `DECKY_PLUGIN_SETTINGS_DIR`,
   exactly like the template and current plugins do it.
 - `plugin.json` carries `api_version: 1` and the `publish` block the plugin
@@ -97,12 +97,12 @@ The protocol implementation lives in `py_modules/huawei_buds`:
 
 `main.py` wires it to Decky: settings storage, the RPC surface the frontend
 calls, and the `buds_state` event pushed after every poll and write. The
-frontend (`src/`) is plain decky-frontend-lib components over that snapshot —
-no local state that could disagree with the device.
+frontend (`src/`) is plain decky-frontend-lib components over that snapshot,
+with no local state that could disagree with the device.
 
 ## Testing
 
-The suite runs on a bare `python3` — no test dependencies — and is driven by
+The suite runs on a bare `python3`, needs no test dependencies, and is driven by
 real device traffic captured in the OpenFreebuds test suite (see
 `tests/vectors.py` for provenance):
 
@@ -115,7 +115,7 @@ It pins, among other things:
 - the CRC and byte layout of every captured frame (parity with what real
   hardware accepted);
 - that the plugin's read and write requests are **byte-identical** to the
-  frames OpenFreebuds sent to real earbuds — request keys, in-call gesture
+  frames OpenFreebuds sent to real earbuds: request keys, in-call gesture
   key, both-key swipe writes, signed gesture codes;
 - the decoder against fragmentation, concatenated frames, garbage resync and
   the status pushes (parameter `0x7f`) that share a command id with the
@@ -152,7 +152,7 @@ License, version 3 (GPL-3.0-only).** The full license text is in
 The GPL-3.0 gives everyone these **freedoms**:
 
 - **Run** the program, for any purpose.
-- **Study** how it works and **change** it — the complete corresponding
+- **Study** how it works and **change** it; the complete corresponding
   source code is this repository.
 - **Redistribute** copies, verbatim or with your modifications.
 - **Distribute modified versions**, including as part of larger works.
@@ -166,16 +166,16 @@ Those freedoms are **conditional** on:
 2. **Provide the source.** Anyone you give the object code to (including a
    built zip) must be offered the complete corresponding source under these
    same terms, or a written offer for it (GPL-3.0 §6).
-3. **Copyleft.** Derivative works — ports, forks, any larger work that
-   incorporates this code — must be released under the GPL-3.0 as well, and
+3. **Copyleft.** Derivative works (ports, forks, any larger work that
+   incorporates this code) must be released under the GPL-3.0 as well, and
    may not add restrictions beyond it (GPL-3.0 §4, §10).
 4. **No additional restrictions.** You may not impose terms that contradict
    the GPL; obligations like patent licenses pass through automatically
    (GPL-3.0 §10).
 
-**This software is provided "as is", without warranty of any kind** — no
+**This software is provided "as is", without warranty of any kind**: no
 implied warranties of merchantability or fitness for a particular purpose.
-See GPL-3.0 §15–§16 and the end of the `LICENSE` file for the exact
+See GPL-3.0 sections 15 and 16 and the end of the `LICENSE` file for the exact
 disclaimer of liability.
 
 The Huawei SPP protocol data, command definitions and device-handling
@@ -184,5 +184,5 @@ algorithms in this plugin are **derived from
 © the OpenFreebuds contributors); the distilled implementation this plugin
 ports is Huawei Audio Control for Mac, which derives from OpenFreebuds under
 the same license. That lineage is why this plugin is GPL-3.0 rather than
-something more permissive — see `NOTICE` for the required attribution
+something more permissive; see `NOTICE` for the required attribution
 text to carry forward in distributions.

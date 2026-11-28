@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Huawei Buds Control — Decky plugin entry point.
+// Huawei Buds Control: Decky plugin entry point.
 //
 // Control HUAWEI/HONOR earbuds (FreeBuds, FreeClip, FreeLace) from the
 // Quick Access menu: battery levels, noise cancelling, equalizer,

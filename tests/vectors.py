@@ -11,7 +11,7 @@ against real hardware:
 - openfreebuds/driver/huawei/test/test_config.py
 
 If a capture is ever suspect, verify the last two bytes against
-py_modules.huawei_buds.protocol.crc16_xmodem of the preceding bytes — that is
+py_modules.huawei_buds.protocol.crc16_xmodem of the preceding bytes; that is
 itself tested against all of these.
 """
 
@@ -65,7 +65,7 @@ LATENCY_RQ = "5a0005002b6c0200b820"
 LATENCY_RESP_OFF = "5a0006002b6c020100ed60"
 LATENCY_SET_ON = "5a0006002b6c010101a411"
 # Unsolicited status push with param 0x7f that shares the command id with the
-# awaited reply — it must not resolve a pending read.
+# awaited reply; it must not resolve a pending read.
 LATENCY_STATUS_PUSH = "5a0009002b6c7f04000186a0a497"
 
 # --- Auto pause ---------------------------------------------------------------

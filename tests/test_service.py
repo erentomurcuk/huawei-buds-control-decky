@@ -3,7 +3,7 @@
 
 Reads are applied from real captured traffic (see vectors.py) wherever a
 capture exists, so the snapshot values are what a real device actually
-reported. Writes assert the exact protocol fields they put on the wire —
+reported. Writes assert the exact protocol fields they put on the wire;
 for gesture writes those fields are byte-identical to the captures, which is
 pinned separately in test_protocol.py.
 """

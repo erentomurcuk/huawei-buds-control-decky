@@ -177,7 +177,7 @@ class HuaweiLink:
         self._pending: tuple | None = None  # (wants, future)
         # Bumped by every close(). open() captures the value before
         # connecting and rejects the channel if a close() interleaved with
-        # the connect — otherwise the socket would outlive the session and
+        # the connect; otherwise the socket would outlive the session and
         # the service would talk to a device it believes it released.
         self._generation = 0
 
@@ -366,7 +366,7 @@ class HuaweiLink:
     def _handle_packet(self, packet: ControlPacket):
         """Delivers one decoded packet: every packet reaches ``on_packet``
         (pushes keep the snapshot live), and a pending request is resolved
-        only when its acceptance test passes — the devices send status
+        only when its acceptance test passes: the devices send status
         pushes with the same command id as the awaited reply."""
         if self.on_packet is not None:
             try:

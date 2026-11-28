@@ -3,7 +3,7 @@
 
 These exercise the real link class (not the fake from support.py): a recording
 subclass replaces the socket send, and packets are injected the same way the
-recv loop delivers them — first through ``on_packet``, then through the
+recv loop delivers them: first through ``on_packet``, then through the
 pending-request acceptance test. That ordering is the observable contract.
 """
 
@@ -207,7 +207,7 @@ async def test_closing_fails_pending_request():
 
 async def test_requests_are_serialised():
     # Two concurrent reads: the second must not put bytes on the wire until
-    # the first completed — the earbuds answer one request at a time.
+    # the first completed; the earbuds answer one request at a time.
     link = make_open_link()
     link.request_timeout = 1.0
 
