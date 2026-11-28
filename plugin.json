@@ -1,0 +1,11 @@
+{
+  "name": "Huawei Buds Control",
+  "author": "eren",
+  "flags": ["_root"],
+  "api_version": 1,
+  "publish": {
+    "tags": ["audio", "bluetooth", "huawei"],
+    "description": "Control HUAWEI/HONOR earbuds from the Quick Access menu: battery levels, noise cancelling, equalizer, gestures and more.",
+    "image": "https://opengraph.githubassets.com/1/SteamDeckHomebrew/PluginLoader"
+  }
+}

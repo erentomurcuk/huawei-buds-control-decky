@@ -1,0 +1,23 @@
+Third-party notice
+==================
+
+Huawei Buds Control for Decky
+Copyright (C) 2026 The huawei-buds-control-decky contributors.
+
+This plugin contains protocol data, command definitions and
+device-handling algorithms derived from OpenFreebuds:
+
+    https://github.com/melianmiko/OpenFreebuds
+
+OpenFreebuds is licensed under the GNU General Public License, version 3.
+Copyright (C) the OpenFreebuds contributors.
+
+The protocol implementation is a port of Huawei Audio Control for Mac,
+which derives from OpenFreebuds under the same license:
+
+    https://github.com/melianmiko/OpenFreebuds
+
+Because this project incorporates that work, huawei-buds-control-decky is
+distributed under the GNU General Public License, version 3 as well. The
+full license text is in LICENSE. Corresponding source code is available
+from this project's source tree.
