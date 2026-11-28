@@ -7,6 +7,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { BudsState, OpResult } from "./types";
 import * as api from "./api";
 
+const PLUGIN_NAME = "Huawei Buds Control";
+
 let snapshot: BudsState | null = null;
 const listeners = new Set<() => void>();
 let listener: any = null;
@@ -48,12 +50,24 @@ export async function runOp(promise: Promise<OpResult>): Promise<boolean> {
   try {
     const result = await promise;
     if (!result.ok && result.error) {
-      toaster.toast({ title: "Huawei Buds", body: result.error });
+      toaster.toast({ title: PLUGIN_NAME, body: result.error });
       return false;
     }
     return result.ok;
   } catch (e: any) {
-    toaster.toast({ title: "Huawei Buds", body: String(e?.message ?? e) });
+    toaster.toast({ title: PLUGIN_NAME, body: String(e?.message ?? e) });
+    return false;
+  }
+}
+
+/** Runs a void backend call (settings, connect/disconnect) with the same
+ * failure surfacing as writes. */
+export async function runVoid(promise: Promise<void>): Promise<boolean> {
+  try {
+    await promise;
+    return true;
+  } catch (e: any) {
+    toaster.toast({ title: PLUGIN_NAME, body: String(e?.message ?? e) });
     return false;
   }
 }

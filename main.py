@@ -6,9 +6,14 @@ control protocol (derived from OpenFreebuds, GPL-3.0) that talks to the
 earbuds over an RFCOMM socket and exposes a JSON-ready snapshot. This file only
 wires it to the Decky loader: settings storage, the RPC surface the frontend
 calls, and the ``buds_state`` event the backend pushes after every change.
+
+Settings are the plugin's own JSON file under ``DECKY_PLUGIN_SETTINGS_DIR``
+(the loader provides the directory, not a settings API), written atomically
+and debounced so the poll-interval slider does not hammer the filesystem.
 """
 
 import asyncio
+import json
 import os
 import sys
 
@@ -24,22 +29,68 @@ from py_modules.huawei_buds import profiles  # noqa: E402
 from py_modules.huawei_buds.service import BudsService  # noqa: E402
 
 
+class PluginSettings:
+    """JSON settings in DECKY_PLUGIN_SETTINGS_DIR.
+
+    The loader creates the directory and passes it via env/constant. Writes
+    go to a temp file first (a crashed process must not corrupt settings),
+    and repeated writes are coalesced so a slider drag is one flush.
+    """
+
+    FLUSH_DELAY = 0.5
+
+    def __init__(self):
+        settings_dir = getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", None) \
+            or os.environ.get("DECKY_PLUGIN_SETTINGS_DIR", _PLUGIN_DIR)
+        os.makedirs(settings_dir, exist_ok=True)
+        self._path = os.path.join(settings_dir, "settings.json")
+        self._data: dict = {}
+        self._flush_task: asyncio.Task | None = None
+        try:
+            with open(self._path, encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                self._data = loaded
+        except (OSError, ValueError):
+            decky.logger.warning("settings.json unreadable, starting fresh")
+
+    async def get(self, key, default=None):
+        return self._data.get(key, default)
+
+    async def set(self, key, value):
+        self._data[key] = value
+        if self._flush_task is not None:
+            self._flush_task.cancel()
+        self._flush_task = asyncio.get_running_loop().create_task(self._flush_soon())
+
+    async def _flush_soon(self):
+        try:
+            await asyncio.sleep(self.FLUSH_DELAY)
+        except asyncio.CancelledError:
+            return  # a newer write replaced this one
+        self.flush_now()
+
+    def flush_now(self):
+        tmp = self._path + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self._data, f, indent=1)
+            os.replace(tmp, self._path)
+        except OSError:
+            decky.logger.exception("could not persist settings")
+
+
 class Plugin:
     async def _main(self):
         self.loop = asyncio.get_event_loop()
-
-        async def get_setting(key, default=None):
-            return await decky.get_setting(key, default)
-
-        async def set_setting(key, value):
-            await decky.set_setting(key, value)
+        self.settings = PluginSettings()
 
         async def emit(snapshot):
             await decky.emit("buds_state", snapshot)
 
         self.service = BudsService(
-            get_setting=get_setting,
-            set_setting=set_setting,
+            get_setting=self.settings.get,
+            set_setting=self.settings.set,
             logger=decky.logger,
             emit=emit,
         )
@@ -47,11 +98,19 @@ class Plugin:
         decky.logger.info("Huawei Buds Control backend started")
 
     async def _unload(self):
-        decky.logger.info("Huawei Buds Control backend stopping")
-        await self.service.stop()
+        await self._teardown("unloading")
 
     async def _uninstall(self):
-        await self.service.stop()
+        await self._teardown("uninstalling")
+
+    async def _teardown(self, why: str):
+        service = getattr(self, "service", None)
+        if service is not None:
+            decky.logger.info("Huawei Buds Control backend %s", why)
+            await service.stop()
+        settings = getattr(self, "settings", None)
+        if settings is not None:
+            settings.flush_now()
 
     # -- State ------------------------------------------------------------
 

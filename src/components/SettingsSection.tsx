@@ -8,6 +8,7 @@ import {
 } from "@decky/ui";
 import type { BudsState, DeviceInfo, ProfileOption, ServiceSettings } from "../types";
 import * as api from "../api";
+import { runVoid } from "../store";
 
 export function SettingsSection({ state }: { state: BudsState }) {
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
@@ -44,7 +45,7 @@ export function SettingsSection({ state }: { state: BudsState }) {
             rgOptions={deviceOptions}
             selectedOption={settings.device_address ?? ""}
             onChange={(option) =>
-              void api.selectDevice(option.data || null).then(load)
+              void runVoid(api.selectDevice(option.data || null)).then(load)
             }
           />
         </PanelSectionRow>
@@ -58,7 +59,7 @@ export function SettingsSection({ state }: { state: BudsState }) {
               data: profile.id,
             }))}
             selectedOption={settings.profile_override}
-            onChange={(option) => void api.setProfileOverride(option.data).then(load)}
+            onChange={(option) => void runVoid(api.setProfileOverride(option.data)).then(load)}
           />
         </PanelSectionRow>
       )}
@@ -73,26 +74,26 @@ export function SettingsSection({ state }: { state: BudsState }) {
             step={5}
             showValue={true}
             onChange={(value: number) => {
-              void api.setPollInterval(value);
+              void runVoid(api.setPollInterval(value));
               setSettings({ ...settings, poll_interval: value });
             }}
           />
         </PanelSectionRow>
       )}
       <PanelSectionRow>
-        <ButtonItem layout="below" onClick={() => void api.refreshNow()}>
+        <ButtonItem layout="below" onClick={() => void runVoid(api.refreshNow())}>
           Refresh readings now
         </ButtonItem>
       </PanelSectionRow>
       <PanelSectionRow>
         {state.manual ? (
-          <ButtonItem layout="below" onClick={() => void api.controlConnect()}>
+          <ButtonItem layout="below" onClick={() => void runVoid(api.controlConnect())}>
             Reconnect
           </ButtonItem>
         ) : (
           <ButtonItem
             layout="below"
-            onClick={() => void api.controlDisconnect()}
+            onClick={() => void runVoid(api.controlDisconnect())}
           >
             Disconnect control channel
           </ButtonItem>

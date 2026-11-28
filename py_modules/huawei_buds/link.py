@@ -175,6 +175,11 @@ class HuaweiLink:
         self._recv_task: asyncio.Task | None = None
         self._decoder = FrameDecoder()
         self._pending: tuple | None = None  # (wants, future)
+        # Bumped by every close(). open() captures the value before
+        # connecting and rejects the channel if a close() interleaved with
+        # the connect — otherwise the socket would outlive the session and
+        # the service would talk to a device it believes it released.
+        self._generation = 0
 
     @property
     def is_open(self) -> bool:
@@ -182,6 +187,23 @@ class HuaweiLink:
 
     async def open(self, address: str, port: int):
         """Opens the RFCOMM channel to ``address:port``."""
+        generation = self._generation
+        try:
+            reader, writer = await self._open_socket(address, port)
+        except (OSError, asyncio.TimeoutError) as e:
+            raise LinkError(LinkError.CONNECT_FAILED) from e
+        if generation != self._generation:
+            # close() ran while the socket was connecting; tear the orphan
+            # down and report the channel as closed.
+            writer.close()
+            raise LinkError(LinkError.CLOSED)
+        self._writer = writer
+        self._decoder = FrameDecoder()
+        self._recv_task = asyncio.create_task(self._recv_loop(reader))
+
+    async def _open_socket(self, address: str, port: int):
+        """Creates the connected socket pair. Split out so the suite can
+        drive the connect/interleave choreography without a radio."""
         if not hasattr(socket, "AF_BLUETOOTH"):
             raise LinkError(
                 "This Python build has no Bluetooth socket support; "
@@ -204,15 +226,14 @@ class HuaweiLink:
             sock = await asyncio.wait_for(loop.run_in_executor(None, _connect), CONNECT_TIMEOUT + 1.0)
         except (OSError, asyncio.TimeoutError) as e:
             raise LinkError(LinkError.CONNECT_FAILED) from e
-
-        reader, writer = await asyncio.open_connection(sock=sock)
-        self._writer = writer
-        self._decoder = FrameDecoder()
-        self._recv_task = asyncio.create_task(self._recv_loop(reader))
+        return await asyncio.open_connection(sock=sock)
 
     async def close(self):
         """Releases the control channel. The earbuds keep a stale session if
         the channel is abandoned, so this is always called explicitly."""
+        # Bump first, before any await: an open() that is still connecting
+        # must observe the change when its socket resolves.
+        self._generation += 1
         task, self._recv_task = self._recv_task, None
         if task is not None:
             task.cancel()
@@ -227,7 +248,7 @@ class HuaweiLink:
             writer.close()
             try:
                 await writer.wait_closed()
-            except (OSError, Exception):
+            except Exception:
                 pass
 
         self._fail_pending(LinkError(LinkError.CLOSED))
@@ -256,13 +277,15 @@ class HuaweiLink:
             self._send(ControlPacket(write_command, fields))
 
             initial_delay = self.latency_write_delay if feature is Feature.LATENCY else self.write_initial_delay
-            last_error = LinkError(LinkError.READ_TIMED_OUT)
             for attempt in range(3):
                 await asyncio.sleep(initial_delay + attempt * self.write_retry_step)
                 try:
                     packet = await self._read_locked(feature)
-                except LinkError as e:
-                    last_error = e
+                except LinkError:
+                    if not self.is_open:
+                        # The channel died mid-confirmation; that is the
+                        # failure to report, not "did not apply".
+                        raise
                     continue
                 if matches(packet):
                     return packet

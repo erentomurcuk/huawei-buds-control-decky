@@ -7,6 +7,7 @@ import {
 } from "@decky/ui";
 import type { DeviceInfo } from "../types";
 import * as api from "../api";
+import { runVoid } from "../store";
 
 export function DevicePicker() {
   const [devices, setDevices] = useState<DeviceInfo[] | null>(null);
@@ -47,7 +48,7 @@ export function DevicePicker() {
           <ButtonItem
             layout="below"
             description={device.connected ? "Connected" : device.address}
-            onClick={() => void api.selectDevice(device.address)}
+            onClick={() => void runVoid(api.selectDevice(device.address))}
           >
             {device.name || device.address}
           </ButtonItem>

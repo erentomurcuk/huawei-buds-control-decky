@@ -16,7 +16,7 @@ export default definePlugin(() => {
 
   return {
     name: "Huawei Buds Control",
-    titleView: <div>Huawei Buds</div>,
+    titleView: <div>Huawei Buds Control</div>,
     content: <BudsPanel />,
     icon: <FaHeadphones />,
     onDismount() {

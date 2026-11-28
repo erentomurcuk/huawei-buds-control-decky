@@ -32,7 +32,11 @@ class FakeLink:
         self.on_closed = None
         self.sent: list[ControlPacket] = []
         self.responses: dict[Feature, list[ControlPacket]] = {}
-        self.opened = True
+        self.opened = False
+        # Optional gate: when set, open() blocks on it until the test
+        # releases it, so a select_device can interleave mid-connect.
+        self.open_gate: asyncio.Event | None = None
+        self.open_requests: list[tuple[str, int]] = []
 
     # Configuration
     def queue(self, feature: Feature, *packets: ControlPacket):
@@ -41,6 +45,12 @@ class FakeLink:
     @property
     def is_open(self) -> bool:
         return self.opened
+
+    async def open(self, address: str, port: int):
+        self.open_requests.append((address, port))
+        if self.open_gate is not None:
+            await self.open_gate.wait()
+        self.opened = True
 
     async def close(self):
         self.opened = False
@@ -103,6 +113,7 @@ def make_service(profile: P.DeviceProfile) -> tuple[BudsService, FakeLink, Emiss
     )
     link = FakeLink()
     link.on_packet = service._apply
+    link.opened = True  # the fixture implies a live session
     service.link = link
     service._adopt_profile(profile)
     service.phase = "connected"

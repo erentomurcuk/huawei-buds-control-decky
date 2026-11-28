@@ -10,6 +10,7 @@ pinned separately in test_protocol.py.
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from py_modules.huawei_buds import profiles as P
@@ -488,6 +489,65 @@ async def test_manual_disconnect_clears_stale_readings():
     assert service.snapshot["battery"]["left"] is None
     assert service.snapshot["manual"] is False
     assert service.phase == "connecting"
+
+
+async def test_open_session_happy_path():
+    # The full connect choreography: open, info read, profile adoption by
+    # hardware model code, address persistence, phase transition.
+    service, link, _ = six_i()
+    store: dict = {}
+    service._get_setting = (lambda key, default=None:
+                            _async_value(store.get(key, default)))
+    service._set_setting = (lambda key, value:
+                            _async_value(store.__setitem__(key, value)))
+    service.target_address = "AA:BB:CC:DD:EE:FF"
+    service.phase = "connecting"
+    link.open_gate = None
+    link.queue(Feature.INFO, pkt(Cmd.INFO, {10: b"BTFT0019", 7: b"1.0.1"}))
+
+    assert await service._open_session("AA:BB:CC:DD:EE:FF", "iBuds") is True
+    assert link.open_requests == [("AA:BB:CC:DD:EE:FF", 1)]  # 6i fallback port first
+    assert service.profile.id == "freebuds-6i"   # resolved via BTFT0019
+    assert service.snapshot["model_code"] == "BTFT0019"
+    assert service.snapshot["firmware"] == "1.0.1"
+    assert service.phase == "connected"
+    assert store["deviceAddress"] == "AA:BB:CC:DD:EE:FF"
+
+
+async def test_open_session_aborts_when_target_changes_mid_connect():
+    # select_device during an in-flight connect must cancel the session:
+    # the panel may never attach to earbuds the user just switched away
+    # from, and the stale address must not be persisted.
+    service, link, _ = six_i()
+    store: dict = {}
+    service._get_setting = (lambda key, default=None:
+                            _async_value(store.get(key, default)))
+    service._set_setting = (lambda key, value:
+                            _async_value(store.__setitem__(key, value)))
+    service.target_address = "AA:BB:CC:DD:EE:FF"
+    service.phase = "connecting"
+    link.open_gate = asyncio.Event()
+    link.queue(Feature.INFO, pkt(Cmd.INFO, {10: b"BTFT0019"}))
+
+    task = asyncio.create_task(
+        service._open_session("AA:BB:CC:DD:EE:FF", "iBuds"))
+    await asyncio.sleep(0)                     # let it block inside open()
+    await service.select_device("BB:11:22:33:44:55")
+    link.open_gate.set()                       # the connect now completes…
+
+    assert await task is False                 # …but the session is refused
+    assert link.is_open is False               # and the channel is released
+    assert link.responses.get(Feature.INFO)    # no info read happened
+    # The stale target's address was never persisted; only the user's new
+    # choice is.
+    assert store.get("deviceAddress") == "BB:11:22:33:44:55"
+    assert service.phase != "connected"
+
+
+def _async_value(value):
+    async def get():
+        return value
+    return get()
 
 
 # ---------------------------------------------------------------------------

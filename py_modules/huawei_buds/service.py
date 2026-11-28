@@ -97,6 +97,7 @@ class BudsService:
         self._stopping = False
         self._loop_task: asyncio.Task | None = None
         self._wake = asyncio.Event()
+        self._wake_nonce = 0
         self._last_connect_attempt = 0.0
         self._anc_refresh_task: asyncio.Task | None = None
 
@@ -844,7 +845,7 @@ class BudsService:
 
     async def stop(self):
         self._stopping = True
-        self._wake.set()
+        self._kick()
         task, self._loop_task = self._loop_task, None
         if task is not None:
             try:
@@ -919,6 +920,14 @@ class BudsService:
             if port not in ports:
                 ports.append(port)
 
+        def session_cancelled() -> bool:
+            # The target can change (select_device) or the user can pull the
+            # plug (control_disconnect) while the socket connect is in
+            # flight; opening on behalf of a stale target would connect the
+            # panel to the wrong earbuds.
+            return (self._stopping or self.manually_stopped
+                    or self.target_address != address)
+
         last_error: LinkError = LinkError(LinkError.CONTROL_SERVICE_MISSING)
         for index, port in enumerate(ports):
             # The earbuds keep the previous RFCOMM session for a moment after
@@ -927,7 +936,7 @@ class BudsService:
             for attempt in range(attempts):
                 if attempt > 0:
                     await asyncio.sleep(0.9)
-                if self.manually_stopped or self._stopping:
+                if session_cancelled():
                     return False
                 try:
                     await self.link.open(address, port)
@@ -939,8 +948,14 @@ class BudsService:
                 continue
             break
         else:
+            if session_cancelled():
+                return False
             self.snapshot["error"] = last_error.message
             await self.emit()
+            return False
+
+        if session_cancelled():
+            await self.link.close()
             return False
 
         try:
@@ -949,6 +964,10 @@ class BudsService:
             await self.link.close()
             self.snapshot["error"] = e.message
             await self.emit()
+            return False
+
+        if session_cancelled():
+            await self.link.close()
             return False
 
         model_code = info.text(10) or info.text(15)
@@ -1016,17 +1035,32 @@ class BudsService:
         if self.phase == "connected":
             self.phase = "connecting"
         self._reset_readings()
+        self._kick()
+
+    def _kick(self):
+        """Wakes the session loop early (reconnect request, device change,
+        dropped link). The nonce makes a kick that lands while the loop is
+        still processing survive the next _wait's clear()."""
+        self._wake_nonce += 1
         self._wake.set()
 
     async def _wait(self, seconds: float):
+        loop = asyncio.get_running_loop()
+        nonce = self._wake_nonce
         self._wake.clear()
-        try:
-            await asyncio.wait_for(self._wait_for_wake(), seconds)
-        except asyncio.TimeoutError:
-            pass
-
-    async def _wait_for_wake(self):
-        await self._wake.wait()
+        deadline = loop.time() + seconds
+        while True:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return
+            try:
+                await asyncio.wait_for(self._wake.wait(), remaining)
+            except asyncio.TimeoutError:
+                return
+            self._wake.clear()
+            if self._wake_nonce != nonce:
+                return
+            # A spurious set from before this wait started; keep waiting.
 
     # ------------------------------------------------------------------
     # Frontend entry points
@@ -1036,9 +1070,9 @@ class BudsService:
 
     async def refresh(self):
         """Explicit refresh, e.g. after reopening the panel."""
-        if self.link.is_open:
+        if self.phase == "connected" and self.link.is_open:
             await self.refresh_all()
-        self._wake.set()
+        self._kick()
         await self.emit()
         return deepcopy(self.snapshot)
 
@@ -1055,7 +1089,7 @@ class BudsService:
     async def control_connect(self):
         self.manually_stopped = False
         self._last_connect_attempt = 0.0
-        self._wake.set()
+        self._kick()
         await self.emit()
 
     async def select_device(self, address: str | None):
@@ -1067,7 +1101,7 @@ class BudsService:
         self.device_name = None
         self._reset_readings()
         # The loop repopulates the snapshot for the new device.
-        self._wake.set()
+        self._kick()
         await self.emit()
 
     async def set_profile_override(self, profile_id: str):
@@ -1077,13 +1111,14 @@ class BudsService:
             self._adopt_profile(P.resolve(self.device_name, self.snapshot.get("model_code"),
                                           profile_id))
             await self.refresh_all()
-        self._wake.set()
+        self._kick()
         await self.emit()
 
     async def set_poll_interval(self, seconds: int):
         seconds = max(MIN_POLL_INTERVAL, min(MAX_POLL_INTERVAL, int(seconds)))
         await self._set_setting("pollInterval", seconds)
         self.poll_interval = seconds
+        self._kick()
         await self.emit()
 
     async def settings_summary(self) -> dict:

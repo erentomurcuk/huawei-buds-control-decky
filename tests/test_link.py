@@ -222,3 +222,61 @@ async def test_requests_are_serialised():
         link.read(Feature.BATTERY), link.read(Feature.BATTERY), device())
     assert results[0].command == Cmd.BATTERY
     assert results[1].command == Cmd.BATTERY
+
+
+class _FakeSocketWriter:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+    def is_closed(self):
+        return self.closed
+
+    async def wait_closed(self):
+        self.closed = True
+
+
+async def test_close_during_open_rejects_the_orphan():
+    # A disconnect (or device switch) can land while the RFCOMM connect is
+    # still in flight. The late socket must be rejected and closed, never
+    # adopted as the new session behind the service's back.
+    class SlowOpenLink(RecordingLink):
+        def __init__(self):
+            super().__init__()
+            self.sockets: list[_FakeSocketWriter] = []
+
+        async def _open_socket(self, address, port):
+            await asyncio.sleep(0.05)
+            writer = _FakeSocketWriter()
+            self.sockets.append(writer)
+            return None, writer
+
+    link = SlowOpenLink()
+    task = asyncio.create_task(link.open("AA:BB:CC:DD:EE:FF", 1))
+    await asyncio.sleep(0.01)
+    await link.close()                      # interleaves with the connect
+    try:
+        await task
+    except LinkError as e:
+        assert e.message == LinkError.CLOSED
+    else:
+        raise AssertionError("expected CLOSED")
+    assert len(link.sockets) == 1
+    assert link.sockets[0].closed           # orphan torn down, not dangling
+    assert link._writer is None
+    assert link.is_open is False
+
+
+async def test_open_after_close_starts_a_fresh_session():
+    # The normal reconnect path: a completed close() before open() must not
+    # reject the new session (the generation must have settled).
+    class FastOpenLink(RecordingLink):
+        async def _open_socket(self, address, port):
+            return None, _FakeSocketWriter()
+
+    link = FastOpenLink()
+    await link.close()
+    await link.open("AA:BB:CC:DD:EE:FF", 1)
+    assert link.is_open is True

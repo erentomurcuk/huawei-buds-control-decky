@@ -24,12 +24,16 @@ export function BudsPanel() {
     return <DevicePicker />;
   }
 
+  // Controls are only interactive on a live session; while connecting the
+  // panel shows status and settings, not controls that would just error.
+  const connected = state.phase === "connected";
+
   return (
     <>
       <StatusSection state={state} />
-      <NoiseSection state={state} />
-      <SoundSection state={state} />
-      <GesturesSection state={state} />
+      {connected && <NoiseSection state={state} />}
+      {connected && <SoundSection state={state} />}
+      {connected && <GesturesSection state={state} />}
       <SettingsSection state={state} />
     </>
   );

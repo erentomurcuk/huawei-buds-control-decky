@@ -17,7 +17,7 @@
     "bluetooth"
   ],
   "author": "eren",
-  "license": "GPL-3.0-or-later",
+  "license": "GPL-3.0-only",
   "devDependencies": {
     "@decky/rollup": "^1.0.2",
     "@types/react": "19.1.1",
