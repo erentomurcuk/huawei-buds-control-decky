@@ -36,15 +36,16 @@ produced by `scripts/package.sh`.
 ./scripts/package.sh          # builds the frontend and packs the zip
 ```
 
-The zip follows the decky-plugin-template layout: a single
-`huawei-buds-control/` directory at the archive root holding `plugin.json`,
-`package.json`, `main.py`, `py_modules/` and `dist/index.js`.
+The zip mirrors what the plugin store CI bundles: the repository minus
+`src/`, `node_modules/` and `__pycache__/`, with the built `dist/` included.
+A single `huawei-buds-control/` directory sits at the archive root holding
+`plugin.json`, `main.py`, `py_modules/` and `dist/index.js`.
 
 **From source, manually:**
 
 ```bash
-npm install
-npm run build                 # produces dist/index.js
+pnpm install
+pnpm run build               # produces dist/index.js
 ```
 
 Copy the plugin folder to `~/homebrew/plugins/` on the Deck (needs sudo;
@@ -76,6 +77,9 @@ and audited against the loader's actual API surface:
 - `py_modules/` is on the plugin's Python path by loader convention;
   `main.py` additionally inserts the plugin dir itself, so the import cannot
   depend on path setup.
+- `pnpm-lock.yaml` (lockfileVersion 9.0) is committed because the plugin
+  store CI installs with `pnpm i --frozen-lockfile` and builds with
+  `pnpm run build`; `scripts/package.sh` mirrors that CI's packaging.
 
 ## How it works
 

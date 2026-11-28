@@ -21,3 +21,11 @@ Because this project incorporates that work, huawei-buds-control-decky is
 distributed under the GNU General Public License, version 3 as well. The
 full license text is in LICENSE. Corresponding source code is available
 from this project's source tree.
+
+The plugin structure and build configuration derive from the
+decky-plugin-template, licensed under the BSD 3-Clause License:
+
+    https://github.com/SteamDeckHomebrew/decky-plugin-template
+
+The template's license terms are reproduced at the bottom of the LICENSE
+file, as the Decky plugin store requires for template-derived plugins.

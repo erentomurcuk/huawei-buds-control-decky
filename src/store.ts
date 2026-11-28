@@ -60,9 +60,9 @@ export async function runOp(promise: Promise<OpResult>): Promise<boolean> {
   }
 }
 
-/** Runs a void backend call (settings, connect/disconnect) with the same
- * failure surfacing as writes. */
-export async function runVoid(promise: Promise<void>): Promise<boolean> {
+/** Runs a backend call whose result the panel does not need (state arrives
+ * via the pushed snapshot) with the same failure surfacing as writes. */
+export async function runVoid(promise: Promise<unknown>): Promise<boolean> {
   try {
     await promise;
     return true;
