@@ -5,3 +5,5 @@ __pycache__/
 .DS_Store
 *.zip
 build/
+# Saved pages and other documents never belong in the plugin bundle.
+*.pdf
